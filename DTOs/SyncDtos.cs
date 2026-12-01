@@ -8,6 +8,8 @@ public class SyncPullResponseDto
     public List<Categoria> Categorias { get; set; } = new();
     public List<PresupuestoMensual> Presupuestos { get; set; } = new();
     public List<PagoRecurrente> PagosRecurrentes { get; set; } = new();
+    public List<Deuda> Deudas { get; set; } = new();
+    public List<CuentaFinanciera> CuentasFinancieras { get; set; } = new();
     public DateTime ServerTime { get; set; } = DateTime.UtcNow;
 }
 
@@ -17,6 +19,8 @@ public class SyncPushRequestDto
     public List<PresupuestoMensual> Presupuestos { get; set; } = new();
     public List<PagoRecurrente> PagosRecurrentes { get; set; } = new();
     public List<Categoria> Categorias { get; set; } = new();
+    public List<Deuda> Deudas { get; set; } = new();
+    public List<CuentaFinanciera> CuentasFinancieras { get; set; } = new();
 }
 
 public class SyncPushResponseDto
