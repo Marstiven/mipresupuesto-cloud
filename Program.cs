@@ -7,15 +7,22 @@ using MiPresupuesto.Api.Data;
 using MiPresupuesto.Api.Middlewares;
 using MiPresupuesto.Api.Services;
 
+// Habilitar compatibilidad con timestamps en PostgreSQL (permite DateTime con Kind Unspecified / Local)
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 // 1. Base de datos PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(connectionString));
+{
+    options.UseNpgsql(connectionString);
+    options.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+});
 
 // 2. Servicios
 builder.Services.AddScoped<IJwtService, JwtService>();
+builder.Services.AddScoped<IAsistenteEconomicoService, AsistenteEconomicoService>();
 
 // 3. Autenticación con JWT Bearer
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "MiPresupuestoSuperClaveSecretaDeAltaSeguridad2026_Key123456";
@@ -51,7 +58,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowAll", p => p.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader());
 });
 
-// 5. Swagger con soporte Bearer Token
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -85,7 +92,7 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
-// Middleware Global de Excepciones
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 // Pipeline HTTP
