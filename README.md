@@ -82,9 +82,34 @@ MiPresupuesto-api/
 * `DELETE /api/auth/me` *(Requiere Bearer Token)*: Elimina definitivamente la cuenta y todos los registros asociados (transacciones, presupuestos, pagos y categorías).
 
 ### Sincronización (`/api/sync`) — *Requiere Header `Authorization: Bearer <token>`*
-* `GET /api/sync/pull`: Descarga el histórico del usuario.
+* `GET /api/sync/pull`: Descarga el histórico del usuario (transacciones con `cuenta` y `deudaId`, categorías, presupuestos, pagos recurrentes, deudas y cuentas financieras).
   * *Query opcional:* `GET /api/sync/pull?since=2026-11-01T00:00:00Z` (descarga únicamente cambios posteriores a esa fecha).
-* `POST /api/sync/push`: Recibe un lote de datos nuevos o actualizados en local (transacciones, presupuestos, pagos y categorías) y aplica un *Upsert* con resolución de conflictos basada en `UpdatedAt`.
+* `POST /api/sync/push`: Recibe un lote de datos nuevos o actualizados en local (deudas, transacciones, presupuestos, pagos recurrentes, categorías y cuentas financieras) y aplica un *Upsert* con resolución de conflictos basada en `UpdatedAt`.
+
+### Transacciones (`/api/transacciones`) — *Requiere Header `Authorization: Bearer <token>`*
+* `GET /api/transacciones`: Historial filtrado y paginado (`?mes=&anio=&tipo=&categoriaId=&cuenta=&buscar=&page=1&pageSize=30`).
+
+### Cuentas Financieras (`/api/cuentas`) — *Requiere Header `Authorization: Bearer <token>`*
+* `GET /api/cuentas` / `GET /api/cuentas/{id}`: Lista cuentas con saldo actual calculado (`SaldoInicial + Ingresos - Gastos`).
+* `POST /api/cuentas` / `PUT /api/cuentas/{id}` / `DELETE /api/cuentas/{id}`: Gestión CRUD con soft-delete.
+
+### Pagos Recurrentes (`/api/pagos-recurrentes`) — *Requiere Header `Authorization: Bearer <token>`*
+* `GET /api/pagos-recurrentes` / `GET /api/pagos-recurrentes/{id}`: Lista pagos recurrentes (filtro opcional `?activo=true`).
+* `POST /api/pagos-recurrentes` / `PUT /api/pagos-recurrentes/{id}` / `DELETE /api/pagos-recurrentes/{id}`: Gestión CRUD con soft-delete.
+
+### Deudas (`/api/deudas`) — *Requiere Header `Authorization: Bearer <token>`*
+* `GET /api/deudas`: Obtiene el listado de deudas del usuario (soporta filtro opcional `?estado=Activa`).
+* `GET /api/deudas/{id}`: Obtiene el detalle de una deuda específica.
+* `POST /api/deudas`: Registra una nueva deuda con saldo, tasa de interés y pago mínimo.
+* `PUT /api/deudas/{id}`: Actualiza las condiciones o saldo de la deuda.
+* `POST /api/deudas/{id}/abonos`: Abono atómico en transacción SQL (descuenta saldo, marca `Liquidada` si llega a 0 y opcionalmente crea la `Transaccion` vinculada).
+* `POST /api/deudas/{id}/abonar`: Realiza un abono a capital (si el saldo llega a 0 se marca como `Liquidada`).
+* `DELETE /api/deudas/{id}`: Aplica soft-delete para sincronización offline.
+
+### Asistente Económico Inteligente (`/api/asistente`) — *Requiere Header `Authorization: Bearer <token>`*
+* `GET /api/asistente/diagnostico`: Diagnóstico de salud financiera, ratio de endeudamiento DTI (`dtiPorcentaje`, `estadoDti`), flujo libre y totales de deuda.
+* `POST /api/asistente/simular-rutas`: Simulación matemática comparativa entre **Método Avalancha** y **Método Bola de Nieve** con `cronograma[]` mensual, `ahorroNetoIntereses` y `ahorroMeses` respecto a la corrida base (`aporteExtra = 0`).
+* `GET /api/asistente/recomendaciones`: Retorna recomendaciones accionables (`FugaHormiga`, `Suscripcion`, `VencimientoProximo`, `OptimizacionTasa`).
 
 ### Monitoreo
 * `GET /health`: Comprueba que el servicio de la API esté activo y respondiendo.
