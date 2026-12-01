@@ -169,6 +169,12 @@ public class AuthController : ControllerBase
         var pagos = await _db.PagosRecurrentes.Where(p => p.UsuarioId == usuarioId).ToListAsync();
         _db.PagosRecurrentes.RemoveRange(pagos);
 
+        var deudas = await _db.Deudas.Where(d => d.UsuarioId == usuarioId).ToListAsync();
+        _db.Deudas.RemoveRange(deudas);
+
+        var cuentas = await _db.CuentasFinancieras.Where(c => c.UsuarioId == usuarioId).ToListAsync();
+        _db.CuentasFinancieras.RemoveRange(cuentas);
+
         var categorias = await _db.Categorias.Where(c => c.UsuarioId == usuarioId).ToListAsync();
         _db.Categorias.RemoveRange(categorias);
 

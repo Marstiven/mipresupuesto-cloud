@@ -9,5 +9,6 @@ public class PagoRecurrente
     public int DiaDelMes { get; set; }
     public int CategoriaId { get; set; }
     public bool Activo { get; set; } = true;
+    public bool IsDeleted { get; set; } = false;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

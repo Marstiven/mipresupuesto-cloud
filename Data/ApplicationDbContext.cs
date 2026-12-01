@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using MiPresupuesto.Api.Models;
 
 namespace MiPresupuesto.Api.Data;
@@ -14,6 +15,43 @@ public class ApplicationDbContext : DbContext
     public DbSet<Categoria> Categorias { get; set; } = null!;
     public DbSet<PresupuestoMensual> PresupuestosMensuales { get; set; } = null!;
     public DbSet<PagoRecurrente> PagosRecurrentes { get; set; } = null!;
+    public DbSet<Deuda> Deudas { get; set; } = null!;
+    public DbSet<CuentaFinanciera> CuentasFinancieras { get; set; } = null!;
+
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+    {
+        base.OnConfiguring(optionsBuilder);
+        optionsBuilder.ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.PendingModelChangesWarning));
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+
+        configurationBuilder.Properties<DateTime>()
+            .HaveConversion<UtcDateTimeConverter>();
+
+        configurationBuilder.Properties<DateTime?>()
+            .HaveConversion<NullableUtcDateTimeConverter>();
+    }
+
+    private class UtcDateTimeConverter : ValueConverter<DateTime, DateTime>
+    {
+        public UtcDateTimeConverter() : base(
+            v => v.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v, DateTimeKind.Utc),
+            v => DateTime.SpecifyKind(v, DateTimeKind.Utc))
+        {
+        }
+    }
+
+    private class NullableUtcDateTimeConverter : ValueConverter<DateTime?, DateTime?>
+    {
+        public NullableUtcDateTimeConverter() : base(
+            v => !v.HasValue ? v : (v.Value.Kind == DateTimeKind.Utc ? v : DateTime.SpecifyKind(v.Value, DateTimeKind.Utc)),
+            v => !v.HasValue ? v : DateTime.SpecifyKind(v.Value, DateTimeKind.Utc))
+        {
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,11 +63,31 @@ public class ApplicationDbContext : DbContext
             .IsUnique();
 
         modelBuilder.Entity<Transaccion>()
-            .HasIndex(t => new { t.UsuarioId, t.Fecha });
+            .HasIndex(t => new { t.UsuarioId, t.IsDeleted, t.Fecha });
+
+        modelBuilder.Entity<Transaccion>()
+            .Property(t => t.Cuenta)
+            .HasMaxLength(120)
+            .HasDefaultValue(string.Empty);
+
+        modelBuilder.Entity<Transaccion>()
+            .HasOne<Deuda>()
+            .WithMany()
+            .HasForeignKey(t => t.DeudaId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         modelBuilder.Entity<PresupuestoMensual>()
             .HasIndex(p => new { p.UsuarioId, p.Mes, p.Anio })
             .IsUnique();
+
+        modelBuilder.Entity<PagoRecurrente>()
+            .HasIndex(p => new { p.UsuarioId, p.Activo, p.IsDeleted });
+
+        modelBuilder.Entity<Deuda>()
+            .HasIndex(d => new { d.UsuarioId, d.IsDeleted, d.Estado });
+
+        modelBuilder.Entity<CuentaFinanciera>()
+            .HasIndex(c => new { c.UsuarioId, c.IsDeleted });
 
         // Configuración de precisión para valores monetarios
         modelBuilder.Entity<Transaccion>()
@@ -47,6 +105,38 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<PagoRecurrente>()
             .Property(p => p.Monto)
             .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Deuda>()
+            .Property(d => d.MontoOriginal)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Deuda>()
+            .Property(d => d.SaldoPendiente)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Deuda>()
+            .Property(d => d.PagoMinimoMensual)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Deuda>()
+            .Property(d => d.TasaInteresAnual)
+            .HasPrecision(5, 2);
+
+        modelBuilder.Entity<CuentaFinanciera>()
+            .Property(c => c.SaldoInicial)
+            .HasPrecision(18, 2);
+
+        modelBuilder.Entity<CuentaFinanciera>()
+            .Property(c => c.Nombre)
+            .HasMaxLength(120);
+
+        modelBuilder.Entity<CuentaFinanciera>()
+            .Property(c => c.Tipo)
+            .HasMaxLength(50);
+
+        modelBuilder.Entity<CuentaFinanciera>()
+            .Property(c => c.Icono)
+            .HasMaxLength(20);
 
         // Categorías por defecto del sistema
         modelBuilder.Entity<Categoria>().HasData(

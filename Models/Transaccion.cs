@@ -1,4 +1,6 @@
-﻿namespace MiPresupuesto.Api.Models;
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace MiPresupuesto.Api.Models;
 
 public class Transaccion
 {
@@ -9,6 +11,9 @@ public class Transaccion
     public DateTime Fecha { get; set; }
     public string Tipo { get; set; } = "Gasto"; // Gasto o Ingreso
     public int CategoriaId { get; set; }
+    [MaxLength(120)]
+    public string Cuenta { get; set; } = string.Empty;
+    public Guid? DeudaId { get; set; }
     public bool EsGastoFijo { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

@@ -1,4 +1,4 @@
-﻿CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
+CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
     "MigrationId" character varying(150) NOT NULL,
     "ProductVersion" character varying(32) NOT NULL,
     CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
@@ -64,29 +64,29 @@ CREATE TABLE "Usuarios" (
 );
 
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (1, TRUE, '#3498DB', '🏠', 'Vivienda y Servicios', 'Gasto', NULL);
+VALUES (1, TRUE, '#3498DB', '??', 'Vivienda y Servicios', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (2, TRUE, '#E67E22', '🛒', 'Alimentación y Súper', 'Gasto', NULL);
+VALUES (2, TRUE, '#E67E22', '??', 'Alimentación y Súper', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (3, TRUE, '#9B59B6', '🚌', 'Transporte', 'Gasto', NULL);
+VALUES (3, TRUE, '#9B59B6', '??', 'Transporte', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (4, TRUE, '#E74C3C', '🩺', 'Salud y Medicinas', 'Gasto', NULL);
+VALUES (4, TRUE, '#E74C3C', '??', 'Salud y Medicinas', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (5, TRUE, '#C0392B', '💳', 'Préstamos y Tarjetas', 'Gasto', NULL);
+VALUES (5, TRUE, '#C0392B', '??', 'Préstamos y Tarjetas', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (6, TRUE, '#1ABC9C', '📱', 'Suscripciones', 'Gasto', NULL);
+VALUES (6, TRUE, '#1ABC9C', '??', 'Suscripciones', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (7, TRUE, '#F39C12', '🎬', 'Ocio y Salidas', 'Gasto', NULL);
+VALUES (7, TRUE, '#F39C12', '??', 'Ocio y Salidas', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (8, TRUE, '#D35400', '☕', 'Café y Restaurantes', 'Gasto', NULL);
+VALUES (8, TRUE, '#D35400', '?', 'Café y Restaurantes', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (9, TRUE, '#7F8C8D', '⚠️', 'Imprevistos', 'Gasto', NULL);
+VALUES (9, TRUE, '#7F8C8D', '??', 'Imprevistos', 'Gasto', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (10, TRUE, '#2ECC71', '💼', 'Salario / Sueldo', 'Ingreso', NULL);
+VALUES (10, TRUE, '#2ECC71', '??', 'Salario / Sueldo', 'Ingreso', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (11, TRUE, '#27AE60', '🎁', 'Bono / Prima', 'Ingreso', NULL);
+VALUES (11, TRUE, '#27AE60', '??', 'Bono / Prima', 'Ingreso', NULL);
 INSERT INTO "Categorias" ("Id", "Activa", "ColorHex", "Icono", "Nombre", "Tipo", "UsuarioId")
-VALUES (12, TRUE, '#16A085', '⚡', 'Horas Extras / Extra', 'Ingreso', NULL);
+VALUES (12, TRUE, '#16A085', '?', 'Horas Extras / Extra', 'Ingreso', NULL);
 
 CREATE UNIQUE INDEX "IX_PresupuestosMensuales_UsuarioId_Mes_Anio" ON "PresupuestosMensuales" ("UsuarioId", "Mes", "Anio");
 
@@ -103,6 +103,72 @@ SELECT setval(
 
 INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
 VALUES ('20261022213823_InitialCreate', '9.0.21');
+
+CREATE TABLE "Deudas" (
+    "Id" uuid NOT NULL,
+    "UsuarioId" uuid NOT NULL,
+    "Nombre" text NOT NULL,
+    "Acreedor" text NOT NULL,
+    "MontoOriginal" numeric(18,2) NOT NULL,
+    "SaldoPendiente" numeric(18,2) NOT NULL,
+    "TasaInteresAnual" numeric(5,2) NOT NULL,
+    "PagoMinimoMensual" numeric(18,2) NOT NULL,
+    "DiaCorte" integer,
+    "DiaLimitePago" integer,
+    "TipoDeuda" text NOT NULL,
+    "Estado" text NOT NULL,
+    "Notas" text,
+    "IsDeleted" boolean NOT NULL,
+    "UpdatedAt" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_Deudas" PRIMARY KEY ("Id")
+);
+
+CREATE INDEX "IX_Deudas_UsuarioId_Estado" ON "Deudas" ("UsuarioId", "Estado");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261127165800_AddDeudasTable', '9.0.21');
+
+DROP INDEX "IX_Transacciones_UsuarioId_Fecha";
+DROP INDEX "IX_Deudas_UsuarioId_Estado";
+
+ALTER TABLE "Transacciones" ADD "Cuenta" character varying(120) NOT NULL DEFAULT '';
+ALTER TABLE "Transacciones" ADD "DeudaId" uuid;
+ALTER TABLE "PagosRecurrentes" ADD "IsDeleted" boolean NOT NULL DEFAULT FALSE;
+
+ALTER TABLE "Usuarios" ALTER COLUMN "UltimoLogin" TYPE timestamp without time zone;
+ALTER TABLE "Usuarios" ALTER COLUMN "FechaCreacion" TYPE timestamp without time zone;
+ALTER TABLE "Transacciones" ALTER COLUMN "UpdatedAt" TYPE timestamp without time zone;
+ALTER TABLE "Transacciones" ALTER COLUMN "Monto" TYPE numeric(18,2);
+ALTER TABLE "Transacciones" ALTER COLUMN "Fecha" TYPE timestamp without time zone;
+ALTER TABLE "PresupuestosMensuales" ALTER COLUMN "UpdatedAt" TYPE timestamp without time zone;
+ALTER TABLE "PresupuestosMensuales" ALTER COLUMN "MetaAhorro" TYPE numeric(18,2);
+ALTER TABLE "PresupuestosMensuales" ALTER COLUMN "IngresoEstimado" TYPE numeric(18,2);
+ALTER TABLE "PagosRecurrentes" ALTER COLUMN "UpdatedAt" TYPE timestamp without time zone;
+ALTER TABLE "PagosRecurrentes" ALTER COLUMN "Monto" TYPE numeric(18,2);
+ALTER TABLE "Deudas" ALTER COLUMN "UpdatedAt" TYPE timestamp without time zone;
+
+CREATE TABLE "CuentasFinancieras" (
+    "Id" uuid NOT NULL,
+    "UsuarioId" uuid NOT NULL,
+    "Nombre" character varying(120) NOT NULL,
+    "Tipo" character varying(50) NOT NULL,
+    "SaldoInicial" numeric(18,2) NOT NULL,
+    "Icono" character varying(20) NOT NULL,
+    "IsDeleted" boolean NOT NULL,
+    "UpdatedAt" timestamp without time zone NOT NULL,
+    CONSTRAINT "PK_CuentasFinancieras" PRIMARY KEY ("Id")
+);
+
+CREATE INDEX "IX_Transacciones_DeudaId" ON "Transacciones" ("DeudaId");
+CREATE INDEX "IX_Transacciones_UsuarioId_IsDeleted_Fecha" ON "Transacciones" ("UsuarioId", "IsDeleted", "Fecha");
+CREATE INDEX "IX_PagosRecurrentes_UsuarioId_Activo_IsDeleted" ON "PagosRecurrentes" ("UsuarioId", "Activo", "IsDeleted");
+CREATE INDEX "IX_Deudas_UsuarioId_IsDeleted_Estado" ON "Deudas" ("UsuarioId", "IsDeleted", "Estado");
+CREATE INDEX "IX_CuentasFinancieras_UsuarioId_IsDeleted" ON "CuentasFinancieras" ("UsuarioId", "IsDeleted");
+
+ALTER TABLE "Transacciones" ADD CONSTRAINT "FK_Transacciones_Deudas_DeudaId" FOREIGN KEY ("DeudaId") REFERENCES "Deudas" ("Id") ON DELETE SET NULL;
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261130172415_AddCuentaYTablasSyncComplementarias', '9.0.21');
 
 COMMIT;
 
